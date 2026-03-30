@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LA7ZA Chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07080d;
+  --s1: #0f111a;
+  --s2: #161924;
+  --s3: #1e2235;
+  --accent: #6c63ff;
+  --accent2: #ff6584;
+  --glow: rgba(108,99,255,0.4);
+  --glow2: rgba(255,101,132,0.3);
+  --text: #dde1f5;
+  --text2: #7880a0;
+  --green: #3ddc97;
+  --red: #ff4b6e;
+  --gold: #ffd700;
+  --border: rgba(108,99,255,0.2);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{
+  font-family:'Cairo',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 70% 50% at 5% 10%,rgba(108,99,255,.1) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 40% at 95% 90%,rgba(255,101,132,.07) 0%,transparent 60%),
+    radial-gradient(ellipse 30% 30% at 50% 50%,rgba(61,220,151,.04) 0%,transparent 70%);
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:4px;}
+
+/* ─── JOIN SCREEN ─── */
+#joinScreen{
+  position:fixed;inset:0;z-index:100;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--bg);
+  animation:fadeIn .4s ease;
+}
+#joinScreen::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(108,99,255,.12) 0%,transparent 70%);
+}
+.joinBox{
+  position:relative;z-index:1;
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:24px;
+  padding:40px;
+  width:min(420px,92vw);
+  box-shadow:0 0 60px rgba(108,99,255,.15),0 30px 60px rgba(0,0,0,.5);
+  animation:slideUp .5s cubic-bezier(.16,1,.3,1);
+}
+.joinLogo{
+  text-align:center;margin-bottom:32px;
+}
+.joinLogo .logoText{
+  font-size:2.6rem;font-weight:900;letter-spacing:2px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  filter:drop-shadow(0 0 20px var(--glow));
+}
+.joinLogo .sub{font-size:.85rem;color:var(--text2);margin-top:4px;letter-spacing:1px;}
+
+.avatarPicker{
+  display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:24px;
+}
+.avatarPreview{
+  width:90px;height:90px;border-radius:50%;
+  border:3px solid var(--border);
+  background:var(--s3);
+  overflow:hidden;cursor:pointer;
+  position:relative;
+  transition:border-color .3s,box-shadow .3s;
+  display:flex;align-items:center;justify-content:center;
+}
+.avatarPreview:hover{border-color:var(--accent);box-shadow:0 0 20px var(--glow);}
+.avatarPreview img{width:100%;height:100%;object-fit:cover;}
+.avatarPreview .camIcon{font-size:1.6rem;color:var(--text2);}
+.avatarPreview .overlay{
+  position:absolute;inset:0;background:rgba(108,99,255,.5);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;opacity:0;transition:opacity .2s;
+}
+.avatarPreview:hover .overlay{opacity:1;}
+#avatarInput{display:none;}
+.avatarHint{font-size:.75rem;color:var(--text2);}
+
+.inputGroup{margin-bottom:16px;}
+.inputGroup label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px;letter-spacing:.5px;}
+.inputGroup input{
+  width:100%;padding:12px 16px;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:12px;color:var(--text);font-family:'Cairo',sans-serif;
+  font-size:.95rem;outline:none;transition:border-color .3s,box-shadow .3s;
+}
+.inputGroup input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,99,255,.15);}
+.inputGroup input::placeholder{color:var(--text2);}
+
+.joinBtn{
+  width:100%;padding:14px;
+  background:linear-gradient(135deg,var(--accent),#8b7fff);
+  border:none;border-radius:12px;
+  color:#fff;font-family:'Cairo',sans-serif;font-size:1rem;font-weight:700;
+  cursor:pointer;letter-spacing:.5px;
+  transition:opacity .2s,transform .1s,box-shadow .3s;
+  box-shadow:0 4px 20px rgba(108,99,255,.4);
+}
+.joinBtn:hover{opacity:.9;box-shadow:0 6px 30px rgba(108,99,255,.6);}
+.joinBtn:active{transform:scale(.98);}
+.joinError{
+  color:var(--red);font-size:.82rem;text-align:center;
+  margin-top:10px;display:none;
+}
+
+/* ─── MAIN CHAT LAYOUT ─── */
+#chatScreen{
+  display:none;height:100vh;
+  position:relative;z-index:1;
+}
+.chatLayout{display:flex;height:100%;}
+
+/* ─── SIDEBAR ─── */
+.sidebar{
+  width:260px;flex-shrink:0;
+  background:var(--s1);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:relative;z-index:2;
+}
+.sideHeader{
+  padding:20px 16px 16px;
+  border-bottom:1px solid var(--border);
+}
+.sideLogoRow{display:flex;align-items:center;gap:10px;}
+.sideLogo{
+  font-size:1.4rem;font-weight:900;letter-spacing:1px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.onlineBadge{
+  background:rgba(61,220,151,.15);border:1px solid rgba(61,220,151,.3);
+  border-radius:20px;padding:2px 10px;
+  font-size:.75rem;color:var(--green);display:flex;align-items:center;gap:5px;
+  margin-top:8px;
+}
+.onlineDot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+
+.sideTitle{font-size:.72rem;color:var(--text2);letter-spacing:1px;padding:14px 16px 8px;text-transform:uppercase;}
+.usersList{flex:1;overflow-y:auto;padding:0 8px 8px;}
+.userItem{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 10px;border-radius:10px;
+  transition:background .2s;cursor:default;
+}
+.userItem:hover{background:var(--s2);}
+.userAvatar{
+  width:36px;height:36px;border-radius:50%;
+  background:var(--s3);border:2px solid var(--border);
+  overflow:hidden;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;font-weight:700;color:var(--accent);
+}
+.userAvatar img{width:100%;height:100%;object-fit:cover;}
+.userInfo{flex:1;min-width:0;}
+.userName{font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.userStatus{font-size:.7rem;color:var(--green);}
+.adminBadge{
+  background:linear-gradient(135deg,#ffd700,#ff8c00);
+  color:#000;font-size:.6rem;font-weight:900;
+  padding:1px 6px;border-radius:10px;letter-spacing:.5px;
+}
+.adminBanBtn{
+  background:rgba(255,75,110,.15);border:1px solid rgba(255,75,110,.3);
+  color:var(--red);border-radius:6px;padding:3px 8px;font-size:.7rem;
+  cursor:pointer;font-family:'Cairo',sans-serif;
+  transition:background .2s;
+}
+.adminBanBtn:hover{background:rgba(255,75,110,.3);}
+
+/* ─── CHAT MAIN ─── */
+.chatMain{flex:1;display:flex;flex-direction:column;min-width:0;}
+
+.chatTopbar{
+  padding:14px 20px;
+  background:var(--s1);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.chatTopbarLeft{display:flex;align-items:center;gap:12px;}
+.myAvatar{
+  width:38px;height:38px;border-radius:50%;
+  border:2px solid var(--accent);overflow:hidden;
+  background:var(--s3);display:flex;align-items:center;justify-content:center;
+  font-weight:700;color:var(--accent);font-size:1rem;
+}
+.myAvatar img{width:100%;height:100%;object-fit:cover;}
+.myName{font-weight:700;font-size:.95rem;}
+.myTag{font-size:.72rem;color:var(--text2);}
+.chatTitle{font-size:.8rem;color:var(--text2);}
+
+/* ─── MESSAGES ─── */
+.messagesArea{
+  flex:1;overflow-y:auto;
+  padding:20px 16px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.msgWrap{display:flex;align-items:flex-end;gap:10px;animation:msgIn .3s cubic-bezier(.16,1,.3,1);}
+.msgWrap.mine{flex-direction:row-reverse;}
+.msgAvatar{
+  width:32px;height:32px;border-radius:50%;
+  background:var(--s3);border:2px solid var(--border);
+  overflow:hidden;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.85rem;font-weight:700;color:var(--accent);
+}
+.msgAvatar img{width:100%;height:100%;object-fit:cover;}
+.msgContent{max-width:65%;min-width:0;}
+.msgMeta{
+  display:flex;align-items:center;gap:6px;margin-bottom:4px;
+}
+.mine .msgMeta{justify-content:flex-end;}
+.msgUser{font-size:.75rem;font-weight:700;color:var(--accent);}
+.msgUser.admin{color:var(--gold);}
+.msgTime{font-size:.65rem;color:var(--text2);}
+.msgBubble{
+  background:var(--s2);
+  border:1px solid var(--border);
+  border-radius:16px 16px 4px 16px;
+  padding:10px 14px;
+  font-size:.9rem;line-height:1.5;
+  word-break:break-word;
+  position:relative;
+}
+.mine .msgBubble{
+  background:linear-gradient(135deg,rgba(108,99,255,.25),rgba(108,99,255,.15));
+  border-color:rgba(108,99,255,.4);
+  border-radius:16px 16px 16px 4px;
+}
+.adminMsg .msgBubble{
+  border-color:rgba(255,215,0,.3);
+  background:rgba(255,215,0,.05);
+}
+.msgBubble img.chatImg{
+  max-width:240px;max-height:200px;border-radius:10px;
+  display:block;cursor:pointer;transition:opacity .2s;
+  border:1px solid var(--border);
+}
+.msgBubble img.chatImg:hover{opacity:.9;}
+.msgBubble video.chatVid{
+  max-width:260px;max-height:200px;border-radius:10px;
+  display:block;border:1px solid var(--border);
+}
+
+.adminDeleteBtn{
+  position:absolute;top:-6px;right:-6px;
+  background:var(--red);border:none;color:#fff;
+  width:20px;height:20px;border-radius:50%;
+  font-size:.65rem;cursor:pointer;
+  display:none;align-items:center;justify-content:center;
+  line-height:1;
+}
+.msgBubble:hover .adminDeleteBtn{display:flex;}
+
+/* system messages */
+.sysMsg{
+  text-align:center;font-size:.75rem;color:var(--text2);
+  padding:4px 12px;background:var(--s2);
+  border-radius:20px;align-self:center;
+  border:1px solid var(--border);
+}
+
+/* ─── INPUT BAR ─── */
+.inputBar{
+  padding:14px 16px;
+  background:var(--s1);
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.mediaPreviewRow{
+  display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;
+}
+.mediaThumb{
+  width:60px;height:60px;border-radius:8px;
+  overflow:hidden;position:relative;border:2px solid var(--border);
+  background:var(--s3);
+}
+.mediaThumb img,.mediaThumb video{width:100%;height:100%;object-fit:cover;}
+.mediaThumb .removeThumb{
+  position:absolute;top:2px;right:2px;
+  background:rgba(0,0,0,.7);color:#fff;border:none;
+  width:18px;height:18px;border-radius:50%;font-size:.7rem;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.inputRow{display:flex;gap:10px;align-items:flex-end;}
+.inputField{
+  flex:1;background:var(--s2);
+  border:1px solid var(--border);border-radius:14px;
+  padding:11px 16px;color:var(--text);
+  font-family:'Cairo',sans-serif;font-size:.92rem;
+  outline:none;resize:none;max-height:120px;line-height:1.5;
+  transition:border-color .3s,box-shadow .3s;
+}
+.inputField:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,99,255,.12);}
+.inputField::placeholder{color:var(--text2);}
+.inputActions{display:flex;gap:6px;}
+.iconBtn{
+  width:42px;height:42px;border-radius:12px;
+  background:var(--s2);border:1px solid var(--border);
+  color:var(--text2);font-size:1.1rem;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .2s,color .2s,border-color .2s;
+}
+.iconBtn:hover{background:var(--s3);color:var(--text);border-color:var(--accent);}
+.sendBtn{
+  width:42px;height:42px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),#8b7fff);
+  border:none;color:#fff;font-size:1rem;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:opacity .2s,box-shadow .3s;
+  box-shadow:0 2px 12px rgba(108,99,255,.4);
+}
+.sendBtn:hover{opacity:.9;box-shadow:0 4px 20px rgba(108,99,255,.6);}
+#photoInput,#videoInput{display:none;}
+
+/* ─── LIMITS BAR ─── */
+.limitsBar{
+  display:flex;gap:14px;padding:6px 0;font-size:.72rem;color:var(--text2);
+}
+.limitItem{display:flex;align-items:center;gap:4px;}
+.limitDot{width:6px;height:6px;border-radius:50%;background:var(--accent);}
+.limitDot.full{background:var(--red);}
+
+/* ─── BAN MODAL ─── */
+.modal{
+  position:fixed;inset:0;z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
+  animation:fadeIn .2s ease;
+}
+.modalBox{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:20px;padding:30px;
+  width:min(380px,92vw);
+  animation:slideUp .3s cubic-bezier(.16,1,.3,1);
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.modalTitle{font-size:1.1rem;font-weight:700;margin-bottom:20px;color:var(--red);}
+.modalField{margin-bottom:14px;}
+.modalField label{font-size:.8rem;color:var(--text2);display:block;margin-bottom:6px;}
+.modalField select,.modalField input{
+  width:100%;padding:10px 14px;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);font-family:'Cairo',sans-serif;
+  outline:none;
+}
+.modalField select option{background:var(--s2);}
+.modalBtns{display:flex;gap:10px;margin-top:20px;}
+.modalBtnCancel{
+  flex:1;padding:11px;background:var(--s2);
+  border:1px solid var(--border);border-radius:10px;
+  color:var(--text2);font-family:'Cairo',sans-serif;cursor:pointer;
+}
+.modalBtnBan{
+  flex:1;padding:11px;
+  background:linear-gradient(135deg,var(--red),#ff2244);
+  border:none;border-radius:10px;color:#fff;
+  font-family:'Cairo',sans-serif;font-weight:700;cursor:pointer;
+}
+
+/* ─── IMAGE LIGHTBOX ─── */
+.lightbox{
+  position:fixed;inset:0;z-index:300;
+  background:rgba(0,0,0,.9);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;animation:fadeIn .2s ease;
+}
+.lightbox img{max-width:90vw;max-height:90vh;border-radius:12px;}
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ─── MOBILE ─── */
+@media(max-width:640px){
+  .sidebar{
+    position:fixed;right:0;top:0;bottom:0;
+    transform:translateX(100%);transition:transform .3s;z-index:50;
+  }
+  .sidebar.open{transform:translateX(0);}
+  .sideToggle{display:flex !important;}
+  .chatLayout{flex-direction:column;}
+}
+.sideToggle{display:none;background:none;border:none;color:var(--text2);font-size:1.2rem;cursor:pointer;}
+
+/* Toast */
+.toast{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%);
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:12px;padding:10px 20px;font-size:.85rem;
+  z-index:500;box-shadow:0 10px 30px rgba(0,0,0,.4);
+  animation:slideUp .3s cubic-bezier(.16,1,.3,1);
+}
+.toast.error{border-color:rgba(255,75,110,.4);color:var(--red);}
+.toast.success{border-color:rgba(61,220,151,.4);color:var(--green);}
+</style>
+</head>
+<body>
+
+<!-- JOIN SCREEN -->
+<div id="joinScreen">
+  <div class="joinBox">
+    <div class="joinLogo">
+      <div class="logoText">LA7ZA</div>
+      <div class="sub">💬 شات حي ومباشر</div>
+    </div>
+
+    <div class="avatarPicker">
+      <div class="avatarPreview" onclick="document.getElementById('avatarInput').click()">
+        <span class="camIcon" id="camIcon">📷</span>
+        <img id="avatarPreviewImg" style="display:none" alt="">
+        <div class="overlay">تغيير</div>
+      </div>
+      <span class="avatarHint">اختر صورة للبروفايل (اختياري)</span>
+      <input type="file" id="avatarInput" accept="image/*">
+    </div>
+
+    <div class="inputGroup">
+      <label>الاسم *</label>
+      <input type="text" id="joinName" placeholder="اكتب اسمك هنا..." maxlength="20" autocomplete="off">
+    </div>
+    <div class="inputGroup" id="passwordGroup" style="display:none">
+      <label>🔐 كلمة السر</label>
+      <input type="password" id="joinPassword" placeholder="كلمة السر..." autocomplete="off">
+    </div>
+
+    <button class="joinBtn" onclick="joinChat()">دخول الشات ←</button>
+    <div class="joinError" id="joinError"></div>
+  </div>
+</div>
+
+<!-- CHAT SCREEN -->
+<div id="chatScreen">
+  <div class="chatLayout">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+      <div class="sideHeader">
+        <div class="sideLogoRow">
+          <div class="sideLogo">LA7ZA</div>
+        </div>
+        <div class="onlineBadge">
+          <span class="onlineDot"></span>
+          <span id="onlineCount">0</span> نشط الآن
+        </div>
+      </div>
+      <div class="sideTitle">المتواجدون</div>
+      <div class="usersList" id="usersList"></div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="chatMain">
+      <!-- TOPBAR -->
+      <div class="chatTopbar">
+        <div class="chatTopbarLeft">
+          <button class="sideToggle" onclick="toggleSidebar()">☰</button>
+          <div class="myAvatar" id="myAvatarTop">
+            <span id="myInitial">?</span>
+          </div>
+          <div>
+            <div class="myName" id="myNameTop">...</div>
+            <div class="myTag" id="myTagTop">عضو</div>
+          </div>
+        </div>
+        <div class="chatTitle">🔴 مباشر</div>
+      </div>
+
+      <!-- MESSAGES -->
+      <div class="messagesArea" id="messagesArea"></div>
+
+      <!-- INPUT -->
+      <div class="inputBar">
+        <div class="mediaPreviewRow" id="mediaPreviewRow"></div>
+        <div class="limitsBar" id="limitsBar"></div>
+        <div class="inputRow">
+          <div class="inputActions">
+            <button class="iconBtn" onclick="document.getElementById('photoInput').click()" title="إرسال صورة">🖼️</button>
+            <button class="iconBtn" onclick="document.getElementById('videoInput').click()" title="إرسال فيديو">🎬</button>
+          </div>
+          <textarea class="inputField" id="msgInput" placeholder="اكتب رسالتك..." rows="1"
+            onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="sendBtn" onclick="sendMessage()">➤</button>
+        </div>
+        <input type="file" id="photoInput" accept="image/*">
+        <input type="file" id="videoInput" accept="video/*">
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- BAN MODAL -->
+<div class="modal" id="banModal" style="display:none">
+  <div class="modalBox">
+    <div class="modalTitle">🚫 حظر مستخدم</div>
+    <div class="modalField">
+      <label>اسم المستخدم</label>
+      <input type="text" id="banTargetName" readonly>
+    </div>
+    <div class="modalField">
+      <label>نوع الحظر</label>
+      <select id="banType">
+        <option value="temp">مؤقت</option>
+        <option value="permanent">دائم</option>
+      </select>
+    </div>
+    <div class="modalField" id="durationField">
+      <label>المدة (دقائق)</label>
+      <input type="number" id="banDuration" value="60" min="1" max="10080">
+    </div>
+    <div class="modalBtns">
+      <button class="modalBtnCancel" onclick="closeBanModal()">إلغاء</button>
+      <button class="modalBtnBan" onclick="executeBan()">🚫 حظر</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'api.php';
+let myUsername = '';
+let myAvatar = '';
+let isAdmin = false;
+let sessionId = '';
+let lastMsgId = 0;
+let pollInterval;
+let heartbeatInterval;
+let pendingMedia = null; // {file, type, url}
+let photosSent = 0;
+let videosSent = 0;
+const MAX_PHOTOS = 3;
+const MAX_VIDEOS = 3;
+
+// ─── AVATAR PREVIEW ───
+document.getElementById('avatarInput').addEventListener('change', function() {
+  if (!this.files[0]) return;
+  const url = URL.createObjectURL(this.files[0]);
+  const img = document.getElementById('avatarPreviewImg');
+  img.src = url;
+  img.style.display = 'block';
+  document.getElementById('camIcon').style.display = 'none';
+});
+
+// ─── SHOW PASSWORD FOR ADMIN NAME ───
+document.getElementById('joinName').addEventListener('input', function() {
+  const val = this.value.trim().toUpperCase();
+  document.getElementById('passwordGroup').style.display = val === 'LA7ZA' ? 'block' : 'none';
+});
+
+// ─── JOIN ───
+async function joinChat() {
+  const name = document.getElementById('joinName').value.trim();
+  const password = document.getElementById('joinPassword').value.trim();
+  const avatarFile = document.getElementById('avatarInput').files[0];
+  const errEl = document.getElementById('joinError');
+  errEl.style.display = 'none';
+
+  if (!name) { showJoinError('اكتب اسمك أولاً'); return; }
+
+  const fd = new FormData();
+  fd.append('action', 'join');
+  fd.append('username', name);
+  fd.append('password', password);
+  if (avatarFile) fd.append('avatar', avatarFile);
+
+  try {
+    const res = await fetch(API, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!data.success) { showJoinError(data.error); return; }
+
+    myUsername = data.username;
+    myAvatar = data.avatar;
+    isAdmin = data.is_admin;
+    sessionId = data.session_id;
+
+    document.getElementById('joinScreen').style.display = 'none';
+    document.getElementById('chatScreen').style.display = 'block';
+
+    // Setup topbar
+    document.getElementById('myNameTop').textContent = myUsername;
+    document.getElementById('myTagTop').textContent = isAdmin ? '👑 الادمن' : 'عضو';
+    const myInitial = document.getElementById('myInitial');
+    const myAvatarTop = document.getElementById('myAvatarTop');
+    if (myAvatar) {
+      myAvatarTop.innerHTML = `<img src="${myAvatar}" alt="">`;
+    } else {
+      myInitial.textContent = myUsername[0].toUpperCase();
+    }
+
+    updateLimitsBar();
+    startPolling();
+    startHeartbeat();
+    showToast('مرحباً ' + myUsername + '! 🎉', 'success');
+  } catch(e) {
+    showJoinError('حدث خطأ، حاول مجدداً');
+  }
+}
+
+function showJoinError(msg) {
+  const el = document.getElementById('joinError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+// ─── POLLING ───
+function startPolling() {
+  pollMessages();
+  pollInterval = setInterval(pollMessages, 1500);
+}
+
+async function pollMessages() {
+  try {
+    const res = await fetch(`${API}?action=get_messages&since=${lastMsgId}`);
+    const data = await res.json();
+    if (!data.success) return;
+
+    document.getElementById('onlineCount').textContent = data.online;
+    renderUsers(data.users || []);
+
+    if (data.messages && data.messages.length > 0) {
+      const area = document.getElementById('messagesArea');
+      const wasAtBottom = area.scrollHeight - area.scrollTop - area.clientHeight < 80;
+      data.messages.forEach(msg => renderMessage(msg));
+      if (data.messages.length > 0) lastMsgId = Math.max(...data.messages.map(m => m.id));
+      if (wasAtBottom) scrollToBottom();
+    }
+  } catch(e) {}
+}
+
+function startHeartbeat() {
+  heartbeatInterval = setInterval(async () => {
+    const fd = new FormData();
+    fd.append('action', 'heartbeat');
+    fd.append('session_id', sessionId);
+    await fetch(API, { method: 'POST', body: fd });
+  }, 10000);
+}
+
+// ─── RENDER USERS ───
+function renderUsers(users) {
+  const list = document.getElementById('usersList');
+  list.innerHTML = '';
+  users.forEach(u => {
+    const div = document.createElement('div');
+    div.className = 'userItem';
+    const avatarHtml = u.avatar
+      ? `<img src="${u.avatar}" alt="">`
+      : `<span>${u.username[0].toUpperCase()}</span>`;
+    const adminBadge = u.is_admin ? `<span class="adminBadge">ADMIN</span>` : '';
+    const banBtn = isAdmin && !u.is_admin && u.username !== myUsername
+      ? `<button class="adminBanBtn" onclick="openBanModal('${u.username}')">حظر</button>` : '';
+    div.innerHTML = `
+      <div class="userAvatar">${avatarHtml}</div>
+      <div class="userInfo">
+        <div class="userName">${u.username} ${adminBadge}</div>
+        <div class="userStatus">نشط</div>
+      </div>
+      ${banBtn}
+    `;
+    list.appendChild(div);
+  });
+}
+
+// ─── RENDER MESSAGE ───
+function renderMessage(msg) {
+  const area = document.getElementById('messagesArea');
+  const isMine = msg.username === myUsername;
+
+  const wrap = document.createElement('div');
+  wrap.className = `msgWrap ${isMine ? 'mine' : ''} ${msg.is_admin ? 'adminMsg' : ''}`;
+  wrap.dataset.msgId = msg.id;
+
+  const avatarHtml = msg.avatar
+    ? `<img src="${msg.avatar}" alt="">`
+    : `<span>${msg.username[0].toUpperCase()}</span>`;
+
+  let mediaHtml = '';
+  if (msg.media_type === 'photo' && msg.media_url) {
+    mediaHtml = `<img class="chatImg" src="${msg.media_url}" alt="" onclick="openLightbox('${msg.media_url}')">`;
+  } else if (msg.media_type === 'video' && msg.media_url) {
+    mediaHtml = `<video class="chatVid" src="${msg.media_url}" controls preload="metadata"></video>`;
+  }
+
+  const textHtml = msg.text ? `<div>${msg.text}</div>` : '';
+  const adminDelBtn = isAdmin ? `<button class="adminDeleteBtn" onclick="deleteMessage(${msg.id})" title="حذف">✕</button>` : '';
+
+  wrap.innerHTML = `
+    <div class="msgAvatar">${avatarHtml}</div>
+    <div class="msgContent">
+      <div class="msgMeta">
+        <span class="msgUser ${msg.is_admin ? 'admin' : ''}">${msg.username}${msg.is_admin ? ' 👑' : ''}</span>
+        <span class="msgTime">${msg.time}</span>
+      </div>
+      <div class="msgBubble">
+        ${textHtml}
+        ${mediaHtml}
+        ${adminDelBtn}
+      </div>
+    </div>
+  `;
+  area.appendChild(wrap);
+}
+
+// ─── SEND MESSAGE ───
+async function sendMessage() {
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+
+  if (!text && !pendingMedia) return;
+
+  const fd = new FormData();
+  fd.append('action', 'send_message');
+  fd.append('session_id', sessionId);
+  fd.append('text', text);
+  if (pendingMedia) fd.append('media', pendingMedia.file);
+
+  input.value = '';
+  input.style.height = 'auto';
+  clearMediaPreview();
+
+  try {
+    const res = await fetch(API, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!data.success) {
+      showToast(data.error, 'error');
+      return;
+    }
+    // Track sent counts
+    if (pendingMedia) {
+      if (pendingMedia.mediaType === 'photo') photosSent++;
+      if (pendingMedia.mediaType === 'video') videosSent++;
+      updateLimitsBar();
+    }
+    pendingMedia = null;
+    renderMessage(data.message);
+    lastMsgId = Math.max(lastMsgId, data.message.id);
+    scrollToBottom();
+  } catch(e) {
+    showToast('فشل الإرسال', 'error');
+  }
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ─── MEDIA HANDLING ───
+document.getElementById('photoInput').addEventListener('change', function() {
+  if (!this.files[0]) return;
+  if (!isAdmin && photosSent >= MAX_PHOTOS) {
+    showToast('وصلت للحد الأقصى (3 صور)', 'error'); return;
+  }
+  const file = this.files[0];
+  const url = URL.createObjectURL(file);
+  pendingMedia = { file, mediaType: 'photo', url };
+  showMediaPreview('photo', url);
+  this.value = '';
+});
+
+document.getElementById('videoInput').addEventListener('change', function() {
+  if (!this.files[0]) return;
+  if (!isAdmin && videosSent >= MAX_VIDEOS) {
+    showToast('وصلت للحد الأقصى (3 فيديوهات)', 'error'); return;
+  }
+  // Check video duration
+  const file = this.files[0];
+  const url = URL.createObjectURL(file);
+  const vid = document.createElement('video');
+  vid.src = url;
+  vid.onloadedmetadata = () => {
+    if (!isAdmin && vid.duration > 10) {
+      showToast('الفيديو يجب أن يكون 10 ثواني أو أقل', 'error');
+      URL.revokeObjectURL(url);
+      return;
+    }
+    pendingMedia = { file, mediaType: 'video', url };
+    showMediaPreview('video', url);
+  };
+  this.value = '';
+});
+
+function showMediaPreview(type, url) {
+  const row = document.getElementById('mediaPreviewRow');
+  row.innerHTML = '';
+  const thumb = document.createElement('div');
+  thumb.className = 'mediaThumb';
+  if (type === 'photo') {
+    thumb.innerHTML = `<img src="${url}" alt=""><button class="removeThumb" onclick="clearMediaPreview()">✕</button>`;
+  } else {
+    thumb.innerHTML = `<video src="${url}" muted></video><button class="removeThumb" onclick="clearMediaPreview()">✕</button>`;
+  }
+  row.appendChild(thumb);
+}
+
+function clearMediaPreview() {
+  pendingMedia = null;
+  document.getElementById('mediaPreviewRow').innerHTML = '';
+}
+
+function updateLimitsBar() {
+  if (isAdmin) {
+    document.getElementById('limitsBar').innerHTML = '<span style="color:var(--gold);font-size:.72rem">👑 الادمن — بدون حدود</span>';
+    return;
+  }
+  const pb = photosSent >= MAX_PHOTOS;
+  const vb = videosSent >= MAX_VIDEOS;
+  document.getElementById('limitsBar').innerHTML = `
+    <span class="limitItem"><span class="limitDot ${pb?'full':''}"></span>صور: ${photosSent}/${MAX_PHOTOS}</span>
+    <span class="limitItem"><span class="limitDot ${vb?'full':''}"></span>فيديوهات: ${videosSent}/${MAX_VIDEOS}</span>
+  `;
+}
+
+// ─── ADMIN: DELETE MESSAGE ───
+async function deleteMessage(msgId) {
+  const fd = new FormData();
+  fd.append('action', 'delete_message');
+  fd.append('session_id', sessionId);
+  fd.append('msg_id', msgId);
+  const res = await fetch(API, { method: 'POST', body: fd });
+  const data = await res.json();
+  if (data.success) {
+    const el = document.querySelector(`[data-msg-id="${msgId}"]`);
+    if (el) el.remove();
+    showToast('تم حذف الرسالة', 'success');
+  }
+}
+
+// ─── ADMIN: BAN ───
+let banTargetName = '';
+function openBanModal(username) {
+  banTargetName = username;
+  document.getElementById('banTargetName').value = username;
+  document.getElementById('banModal').style.display = 'flex';
+}
+function closeBanModal() {
+  document.getElementById('banModal').style.display = 'none';
+}
+document.getElementById('banType').addEventListener('change', function() {
+  document.getElementById('durationField').style.display = this.value === 'temp' ? 'block' : 'none';
+});
+async function executeBan() {
+  const fd = new FormData();
+  fd.append('action', 'ban_user');
+  fd.append('session_id', sessionId);
+  fd.append('target', banTargetName);
+  fd.append('ban_type', document.getElementById('banType').value);
+  fd.append('duration', document.getElementById('banDuration').value);
+  const res = await fetch(API, { method: 'POST', body: fd });
+  const data = await res.json();
+  if (data.success) {
+    closeBanModal();
+    showToast(`تم حظر ${banTargetName}`, 'success');
+  }
+}
+
+// ─── LIGHTBOX ───
+function openLightbox(src) {
+  const lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.innerHTML = `<img src="${src}" alt="">`;
+  lb.onclick = () => lb.remove();
+  document.body.appendChild(lb);
+}
+
+// ─── UTILS ───
+function scrollToBottom() {
+  const area = document.getElementById('messagesArea');
+  area.scrollTop = area.scrollHeight;
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function showToast(msg, type = '') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ─── ENTER TO JOIN ───
+document.getElementById('joinName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') joinChat();
+});
+document.getElementById('joinPassword').addEventListener('keydown', e => {
+  if (e.key === 'Enter') joinChat();
+});
+
+// ─── LEAVE ON CLOSE ───
+window.addEventListener('beforeunload', () => {
+  const fd = new FormData();
+  fd.append('action', 'leave');
+  fd.append('session_id', sessionId);
+  navigator.sendBeacon(API, fd);
+});
+</script>
+</body>
+</html>
